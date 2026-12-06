@@ -19,10 +19,10 @@
         ".py": "python"
       }
     },
-    "pyright": {
-      "command": "pyright",
+    "ty": {
+      "command": "ty",
       "args": [
-        "--stdio"
+        "check"
       ],
       "fileExtensions": {
         ".py": "python"
@@ -51,6 +51,25 @@
       "fileExtensions": {
         ".yaml": "yaml",
         ".yml": "yaml"
+      }
+    },
+    "shellcheck": {
+      "command": "bash-language-server",
+      "args": [
+        "start"
+      ],
+      "fileExtensions": {
+        ".sh": "shell",
+        ".bash": "shell"
+      }
+    },
+    "vue": {
+      "command": "vue-language-server",
+      "args": [
+        "--stdio"
+      ],
+      "fileExtensions": {
+        ".vue": "vue"
       }
     }
   }
