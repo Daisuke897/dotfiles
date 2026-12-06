@@ -4,3 +4,4 @@ images
 .venv/
 .DS_Store
 .agent-shell/
+skill-creator/
