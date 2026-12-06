@@ -1,4 +1,4 @@
-;;; init.el --- Summary
+;;; init.el --- Summary -*- lexical-binding: nil; -*-
 ;;; Commentary:
 ;;; my init file of Emacs
 ;;; Code:
@@ -280,7 +280,7 @@
   (corfu-quit-no-match 'separator))
 
 (use-package corfu-terminal
-  :if (not (display-graphic-p))
+  :if (and (< emacs-major-version 31) (not (display-graphic-p)))
   :init (corfu-terminal-mode))
 
 (use-package cape
