@@ -7,6 +7,14 @@
 
 (global-display-line-numbers-mode 1)
 
+;; Hide line numbers in shell / terminal buffers.
+(dolist (hook '(vterm-mode-hook
+                eshell-mode-hook
+                shell-mode-hook
+                term-mode-hook
+                comint-mode-hook))
+  (add-hook hook (lambda () (display-line-numbers-mode -1))))
+
 (setq read-process-output-max (* 1024 1024))
 
 (setq-default delete-trailing-lines t)
