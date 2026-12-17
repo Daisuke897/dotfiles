@@ -92,15 +92,33 @@ value so other Custom settings keep their usual destination."
 
 ;; Treesit
 (use-package treesit
+  :ensure nil
   :custom
-  (treesit-font-lock-level 4))
+  (treesit-font-lock-level 4)
+  ;; Remap the legacy major modes to their tree-sitter variants.
+  (treesit-enabled-modes
+   '(bash-ts-mode
+     css-ts-mode
+     dockerfile-ts-mode
+     go-mod-ts-mode
+     go-ts-mode
+     json-ts-mode
+     python-ts-mode
+     rust-ts-mode
+     toml-ts-mode
+     tsx-ts-mode
+     typescript-ts-mode
+     yaml-ts-mode)))
 
 ;; Mode
-(use-package rust-ts-mode
-  :mode "\\.rs\\'")
+;; markdown-ts-mode is built in but has no legacy mode to remap from.
+(use-package markdown-ts-mode
+  :ensure nil
+  :mode
+  ("\\.md\\'" . markdown-ts-mode))
 
 (use-package python-ts-mode
-  :mode "\\.py\\'"
+  :ensure nil
   :functions (eglot-managed-p eglot-format-buffer eglot-format eglot-code-actions)
   :preface
   (defun my/python-eglot-before-save ()
@@ -118,50 +136,11 @@ value so other Custom settings keep their usual destination."
   :hook
   (python-ts-mode . my/python-mode-setup))
 
-(use-package yaml-ts-mode
-  :mode
-  ("\\.yaml\\'" . yaml-ts-mode)
-  ("\\.yml\\'" . yaml-ts-mode))
-
-(use-package bash-ts-mode
-  :mode
-  ("\\.sh\\'" . bash-ts-mode)
-  :init
-  (add-to-list 'major-mode-remap-alist '(sh-mode . bash-ts-mode)))
-
-(use-package typescript-ts-mode
-  :mode
-  ("\\.ts\\'" . typescript-ts-mode)
-  ("\\.tsx\\'" . tsx-ts-mode))
-
-(use-package markdown-ts-mode
-  :mode
-  ("\\.md\\'" . markdown-ts-mode))
-
-(use-package json-ts-mode
-  :mode
-  ("\\.json\\'" . json-ts-mode))
-
-(use-package css-ts-mode
-  :mode
-  ("\\.css\\'" . css-ts-mode))
-
-(use-package go-ts-mode
-  :mode
-  ("\\.go\\'" . go-ts-mode))
-
+;; "go.mod" would otherwise match m2-mode's "\\.mod\\'" pattern.
 (use-package go-mod-ts-mode
+  :ensure nil
   :mode
   ("go\\.mod\\'" . go-mod-ts-mode))
-
-(use-package toml-ts-mode
-  :mode
-  ("\\.toml\\'" . toml-ts-mode))
-
-(use-package dockerfile-mode
-  :mode
-  ("Dockerfile\'" . dockerfile-mode)
-  ("\\.dockerfile\\'" . dockerfile-mode))
 
 (use-package nix-ts-mode
   :mode
@@ -238,9 +217,6 @@ value so other Custom settings keep their usual destination."
 
 (use-package magit
   :commands (magit-status magit-blame))
-
-(use-package flymake
-  )
 
 (use-package yasnippet
   :config
@@ -483,7 +459,7 @@ value so other Custom settings keep their usual destination."
    (yaml-ts-mode . eglot-ensure)
    (bash-ts-mode . eglot-ensure)
    (toml-ts-mode . eglot-ensure)
-   (dockerfile-mode . eglot-ensure)
+   (dockerfile-ts-mode . eglot-ensure)
    (typescript-ts-mode . eglot-ensure)
    (tsx-ts-mode . eglot-ensure)
    (markdown-ts-mode . eglot-ensure)
@@ -499,7 +475,7 @@ value so other Custom settings keep their usual destination."
              ((yaml-ts-mode cfn-mode) . my/eglot-yaml-server)
              (bash-ts-mode . my/eglot-bash-server)
              (toml-ts-mode . my/eglot-toml-server)
-             (dockerfile-mode . my/eglot-dockerfile-server)
+             (dockerfile-ts-mode . my/eglot-dockerfile-server)
              (markdown-ts-mode . my/eglot-marksman-server)
              (json-ts-mode . my/eglot-json-server)
              (css-ts-mode . my/eglot-css-server)
