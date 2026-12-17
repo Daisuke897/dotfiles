@@ -180,7 +180,8 @@ value so other Custom settings keep their usual destination."
 (use-package consult
   :bind
   (("C-x b" . consult-buffer)
-   ("C-s"   . consult-line))
+   ("C-s"   . consult-line)
+   ("C-x C-r" . consult-recent-file))
   :commands (consult-line consult-buffer))
 
 (use-package orderless
@@ -328,9 +329,24 @@ value so other Custom settings keep their usual destination."
   :hook
   (embark-collect-mode . consult-preview-at-point-mode))
 
-(use-package gcmh
 ;; gcmh manages gc-cons-threshold (high while active, low when idle).
+(use-package gcmh
   :init (gcmh-mode 1))
+
+;; Persist minibuffer history, recent files and cursor positions.
+(use-package savehist
+  :ensure nil
+  :init (savehist-mode 1))
+
+(use-package recentf
+  :ensure nil
+  :init (recentf-mode 1)
+  :custom
+  (recentf-max-saved-items 200))
+
+(use-package saveplace
+  :ensure nil
+  :init (save-place-mode 1))
 
 ;; Lsp
 (use-package eglot
