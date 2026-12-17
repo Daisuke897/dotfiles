@@ -1,4 +1,4 @@
-;;; init.el --- Summary -*- lexical-binding: nil; -*-
+;;; init.el --- Summary -*- lexical-binding: t; -*-
 ;;; Commentary:
 ;;; my init file of Emacs
 ;;; Code:
