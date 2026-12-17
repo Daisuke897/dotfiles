@@ -329,6 +329,7 @@ value so other Custom settings keep their usual destination."
   (embark-collect-mode . consult-preview-at-point-mode))
 
 (use-package gcmh
+;; gcmh manages gc-cons-threshold (high while active, low when idle).
   :init (gcmh-mode 1))
 
 ;; Lsp
@@ -521,7 +522,6 @@ value so other Custom settings keep their usual destination."
  '(auth-source-save-behavior nil)
  '(custom-enabled-themes '(modus-operandi-tinted))
  '(frame-inhibit-implied-resize t)
- '(gc-cons-threshold 100000000)
  '(indent-tabs-mode nil)
  '(inhibit-startup-screen t)
  '(make-backup-files nil)
@@ -541,11 +541,6 @@ value so other Custom settings keep their usual destination."
 
 (when (file-exists-p my/local-variable-permissions-file)
   (load my/local-variable-permissions-file nil t t))
-
-(add-hook 'emacs-startup-hook
-          (lambda ()
-            (setq gc-cons-threshold (* 16 1024 1024)
-                  gc-cons-percentage 0.1)))
 
 (provide 'init)
 ;;; init.el ends here
