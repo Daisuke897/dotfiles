@@ -19,6 +19,38 @@
 (eval-when-compile
   (require 'use-package))
 
+(defvar my/local-variable-permissions-file
+  (expand-file-name "local-variable-permissions.el" user-emacs-directory)
+  "File storing remembered local-variable permissions outside Custom's main file.")
+
+(defun my/custom-save-local-variable-permissions (save-variables &rest args)
+  "Save local-variable permissions separately before calling SAVE-VARIABLES.
+Forward ARGS unchanged.  Temporarily hide the permission list's saved
+value so other Custom settings keep their usual destination."
+  (let ((saved (get 'safe-local-variable-values 'saved-value)))
+    (when saved
+      (make-directory (file-name-directory my/local-variable-permissions-file) t)
+      (with-temp-file my/local-variable-permissions-file
+        (insert ";;; Local-variable permissions -*- lexical-binding: t; -*-\n")
+        (let ((print-length nil)
+              (print-level nil))
+          (prin1 `(custom-set-variables
+                   '(safe-local-variable-values ,(car saved)))
+                 (current-buffer)))
+        (insert "\n")))
+    (cl-letf (((get 'safe-local-variable-values 'saved-value) nil))
+      (apply save-variables args))))
+
+(with-eval-after-load 'cus-edit
+  (advice-add 'custom-save-variables :around
+              #'my/custom-save-local-variable-permissions))
+
+(let ((nix-bin (expand-file-name "~/.nix-profile/bin")))
+  (when (file-directory-p nix-bin)
+    (add-to-list 'exec-path nix-bin)
+    (unless (member nix-bin (parse-colon-path (or (getenv "PATH") "")))
+      (setenv "PATH" (concat nix-bin path-separator (or (getenv "PATH") ""))))))
+
 ;; MacOS
 (when (eq system-type 'darwin)
   (set-face-attribute 'default nil :height 160))
@@ -63,19 +95,18 @@
   :mode "\\.py\\'"
   :functions (eglot-managed-p eglot-format-buffer eglot-format eglot-code-actions)
   :preface
+  (defun my/python-eglot-before-save ()
+    (when (and (eq major-mode 'python-ts-mode)
+               (eglot-managed-p))
+      (cond
+       ((fboundp 'eglot-format-buffer)
+        (eglot-format-buffer))
+       ((fboundp 'eglot-format)
+        (eglot-format)))
+      (when (fboundp 'eglot-code-actions)
+        (eglot-code-actions nil nil "source.organizeImports"))))
   (defun my/python-mode-setup ()
-    (add-hook 'before-save-hook
-              (lambda ()
-                (when (and (eq major-mode 'python-ts-mode)
-                           (eglot-managed-p))
-                  (cond
-                   ((fboundp 'eglot-format-buffer)
-                    (eglot-format-buffer))
-                   ((fboundp 'eglot-format)
-                    (eglot-format)))
-                  (when (fboundp 'eglot-code-actions)
-                    (eglot-code-actions nil nil "source.organizeImports"))))
-              nil t))
+    (add-hook 'before-save-hook #'my/python-eglot-before-save nil t))
   :hook
   (python-ts-mode . my/python-mode-setup))
 
@@ -144,6 +175,15 @@
 (use-package vterm
   :custom
   (vterm-max-scrollback 10000))
+
+(use-package envrc
+  :commands (envrc-mode)
+  :config
+  (dolist (command '(vterm compile dape))
+    (advice-add command :around #'envrc-propagate-environment)))
+
+(use-package dape
+  :commands (dape))
 
 (use-package agent-shell
   :custom
@@ -503,6 +543,7 @@
  '(make-backup-files nil)
  '(menu-bar-mode nil)
  '(org-agenda-files nil)
+ '(refactor-indicator "A" nil nil "Customized with use-package eglot")
  '(require-final-newline t)
  '(scroll-bar-mode nil)
  '(show-trailing-whitespace t)
@@ -513,6 +554,9 @@
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
  )
+
+(when (file-exists-p my/local-variable-permissions-file)
+  (load my/local-variable-permissions-file nil t t))
 
 (add-hook 'emacs-startup-hook
           (lambda ()
