@@ -40,6 +40,12 @@
             pkgs.fortls
             pkgs.ruff
             pkgs.ty
+            pkgs.direnv
+            pkgs.prettier
+            pkgs.oxfmt
+            pkgs.oxlint
+            pkgs.shfmt
+            pkgs.python3Packages.debugpy
             pkgs.uv
             pkgs.marksman
             pkgs.taplo
@@ -54,7 +60,6 @@
           ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
             pkgs.docker-credential-helpers
             pkgs.colima
-            pkgs.shfmt
           ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             pkgs.mozc
           ];
