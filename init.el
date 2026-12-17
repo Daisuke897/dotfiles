@@ -63,12 +63,14 @@ value so other Custom settings keep their usual destination."
 (when (eq system-type 'darwin)
   (set-face-attribute 'default nil :height 160))
 
-;; Clipboard integration (macOS / WSL)
+;; Clipboard integration (macOS TTY / WSL TTY)
+;; GUI frames already sync the kill ring through `interprogram-cut-function'.
 (defun my/send-to-clipboard (text)
-  "Send TEXT to the OS clipboard using the appropriate backend."
+  "Send TEXT to the OS clipboard from a TTY frame using the appropriate backend."
   (cond
-   ;; macOS
-   ((eq system-type 'darwin)
+   ;; macOS (TTY only)
+   ((and (eq system-type 'darwin)
+         (not (display-graphic-p)))
     (with-temp-buffer
       (insert text)
       (call-process-region (point-min) (point-max)
