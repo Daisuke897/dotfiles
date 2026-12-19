@@ -381,7 +381,9 @@ setInterval(() => {
 
 ;; WSL has no logind session that polkit allows to inhibit sleep, so
 ;; `system-sleep-block-sleep' fails with a dbus warning.
-(when (getenv "WSL_DISTRO_NAME")
+;; Detect WSL from the kernel release: a systemd-started daemon does not
+;; inherit WSL_DISTRO_NAME.
+(when (string-match-p "microsoft\\|WSL" operating-system-release)
   (with-eval-after-load 'system-sleep
     (advice-add 'system-sleep-block-sleep :override #'ignore)))
 
