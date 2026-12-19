@@ -302,6 +302,10 @@ setInterval(() => {
   (agent-shell-session-strategy 'prompt)
   (agent-shell-display-action my/agent-shell-side-action)
   :config
+  ;; The launchd-managed Emacs daemon doesn't see home.sessionVariables,
+  ;; so point claude-agent-acp at the local Claude Code here.
+  (setenv "CLAUDE_CODE_EXECUTABLE" (expand-file-name "~/.local/bin/claude"))
+
   ;; Show every agent-shell buffer in one right-hand side window,
   ;; with a tab line to switch between sessions.
   (add-to-list 'display-buffer-alist

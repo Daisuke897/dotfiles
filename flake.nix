@@ -100,6 +100,9 @@
               };
               home.sessionVariables = {
                 VUE_LSP_PATH = "${env.pkgs.vue-language-server}/lib";
+                # Make claude-agent-acp use the locally installed Claude Code
+                # instead of the nixpkgs one.
+                CLAUDE_CODE_EXECUTABLE = "${homeDirectory}/.local/bin/claude";
               };
             })
           ];
