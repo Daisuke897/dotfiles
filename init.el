@@ -271,10 +271,99 @@ setInterval(() => {
 (use-package dape
   :commands (dape))
 
+(defvar my/agent-shell-side-action
+  '((display-buffer-in-side-window)
+    (side . right)
+    (slot . 0)
+    (window-width . 0.35)
+    (window-parameters . ((no-delete-other-windows . t))))
+  "Display action that puts agent-shell buffers in the right side window.")
+
+(defun my/agent-shell-buffer-p (buffer-or-name &optional _action)
+  "Return non-nil if BUFFER-OR-NAME is an agent-shell buffer."
+  (when-let ((buf (get-buffer buffer-or-name)))
+    (with-current-buffer buf (derived-mode-p 'agent-shell-mode))))
+
+(defun my/agent-shell-toggle-sidebar ()
+  "Toggle the agent-shell right side window, starting a shell if none exists."
+  (interactive)
+  (require 'agent-shell)
+  (if-let ((win (seq-find (lambda (w) (my/agent-shell-buffer-p (window-buffer w)))
+                          (window-list))))
+      (delete-window win)
+    (if-let ((buf (car (agent-shell-buffers))))
+        (select-window (display-buffer buf my/agent-shell-side-action))
+      (agent-shell))))
+
 (use-package agent-shell
+  :bind (("C-c a" . my/agent-shell-toggle-sidebar)
+         ("C-c A" . agent-shell-new-shell))
   :custom
   (agent-shell-session-strategy 'prompt)
-  )
+  (agent-shell-display-action my/agent-shell-side-action)
+  :config
+  ;; Show every agent-shell buffer in one right-hand side window,
+  ;; with a tab line to switch between sessions.
+  (add-to-list 'display-buffer-alist
+               (cons #'my/agent-shell-buffer-p my/agent-shell-side-action))
+
+  (defun my/agent-shell-tabs ()
+    "Return the list of agent-shell buffers for the tab line."
+    (seq-filter (lambda (b)
+                  (with-current-buffer b (derived-mode-p 'agent-shell-mode)))
+                (buffer-list)))
+
+  (defun my/agent-shell-tab-name (buffer &optional _buffers)
+    "Return a short tab label for BUFFER."
+    (concat " "
+            (truncate-string-to-width
+             (replace-regexp-in-string "\\`\\*\\|\\*\\'" "" (buffer-name buffer))
+             24 nil nil "…")
+            " "))
+
+  (defun my/agent-shell-tab-line-setup ()
+    (setq-local tab-line-tabs-function #'my/agent-shell-tabs
+                tab-line-tab-name-function #'my/agent-shell-tab-name
+                tab-line-new-button-show nil
+                tab-line-close-button-show nil
+                tab-line-separator ""
+                tab-line-left-button nil
+                tab-line-right-button nil)
+    (tab-line-mode 1))
+  (add-hook 'agent-shell-mode-hook #'my/agent-shell-tab-line-setup))
+
+(defun my/tab-line-apply-modus-faces (&rest _)
+  "Style `tab-line' like a VSCode tab strip using the current Modus palette."
+  (when (and (require 'modus-themes nil t)
+             (facep 'tab-line-tab-current))
+    (let ((get #'modus-themes-get-color-value))
+      (let* ((bar    (funcall get 'bg-tab-bar))
+             (active (funcall get 'bg-main))
+             (other  (funcall get 'bg-tab-other))
+             (fg     (funcall get 'fg-main))
+             (dim    (funcall get 'fg-dim))
+             (accent (funcall get 'blue-warmer))
+             (gap    `(:line-width (2 . 4) :color ,bar)))
+        (set-face-attribute 'tab-line nil
+                            :background bar :foreground dim
+                            :box nil :underline nil :overline nil)
+        (set-face-attribute 'tab-line-tab nil :inherit 'tab-line :box gap)
+        (set-face-attribute 'tab-line-tab-inactive nil
+                            :inherit 'tab-line-tab
+                            :background other :foreground dim
+                            :weight 'normal :overline nil)
+        (set-face-attribute 'tab-line-tab-current nil
+                            :inherit 'tab-line-tab
+                            :background active :foreground fg
+                            :weight 'semibold :overline accent)
+        (set-face-attribute 'tab-line-highlight nil
+                            :inherit 'tab-line-tab-inactive
+                            :background active :foreground fg
+                            :box gap)))))
+
+(with-eval-after-load 'tab-line
+  (my/tab-line-apply-modus-faces)
+  (add-hook 'modus-themes-after-load-theme-hook #'my/tab-line-apply-modus-faces))
 
 ;; WSL has no logind session that polkit allows to inhibit sleep, so
 ;; `system-sleep-block-sleep' fails with a dbus warning.
