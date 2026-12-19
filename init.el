@@ -53,6 +53,16 @@ value so other Custom settings keep their usual destination."
   (advice-add 'custom-save-variables :around
               #'my/custom-save-local-variable-permissions))
 
+;; The daemon is started by launchd (home-manager) without a login shell, so
+;; it only sees a minimal PATH.  Import PATH etc. from the user's shell.
+(use-package exec-path-from-shell
+  :if (eq system-type 'darwin)
+  :demand t
+  :custom
+  (exec-path-from-shell-variables '("PATH" "MANPATH"))
+  :config
+  (exec-path-from-shell-initialize))
+
 (let ((nix-bin (expand-file-name "~/.nix-profile/bin")))
   (when (file-directory-p nix-bin)
     (add-to-list 'exec-path nix-bin)
