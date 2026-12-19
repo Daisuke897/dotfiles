@@ -43,6 +43,7 @@ uv sync
   - Language servers (TypeScript, Vue, Python, Rust, Fortran, YAML, LaTeX, Markdown)
   - Tree-sitter grammars
   - Development tools (ruff, pyright, bash-completion)
+  - [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp) (ACP adapter for Claude, used by Emacs agent-shell; pulls in nixpkgs' unfree `claude-code`, allowed via `allowUnfreePredicate`)
 - **Ruff configuration** (`ruff.toml`)
 - **GitHub Copilot CLI skills** (`copilot/skills/`) - custom extensions for Copilot CLI
   - AWS role assumption and SSO login

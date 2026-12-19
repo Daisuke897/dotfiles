@@ -53,6 +53,7 @@
             pkgs.dockerfile-language-server
             pkgs.forgejo-cli
             pkgs.nodejs
+            pkgs.claude-agent-acp
             pkgs.python3Packages.cfn-lint
             pkgs.rassumfrassum
             pkgs.gdal
@@ -75,6 +76,9 @@
           pkgs = import inputs.nixpkgs {
             inherit system;
             overlays = [ inputs.emacs-overlay.overlays.default ];
+            # claude-agent-acp wraps nixpkgs' claude-code, which is unfree.
+            config.allowUnfreePredicate = pkg:
+              builtins.elem (inputs.nixpkgs.lib.getName pkg) [ "claude-code" ];
           };
           env = mkEnv { inherit pkgs; };
         in
