@@ -20,6 +20,18 @@ On macOS (ARM):
 home-manager switch --flake .#daisuke@mac
 ```
 
+### Updating dependencies
+
+`flake.lock` pins `nixpkgs`, `home-manager`, and `emacs-overlay`. Update it, then re-apply the configuration:
+
+```bash
+nix flake update                 # update all inputs
+nix flake update emacs-overlay   # or update a single input
+home-manager switch --flake .#daisuke@mac   # or .#daisuke@linux
+```
+
+Commit `flake.lock` on its own so it is easy to revert. To move to a new release, change the `nixpkgs` and `home-manager` branch names in `flake.nix` first.
+
 ### Home Manager config
 
 The Home Manager configuration now installs the same language servers, formatters, `uv`, `ruff`, and helper tools that the dev shell used to provide, plus `cfn-lint`, `rassumfrassum`, and the merged tree-sitter grammars needed by Emacs. It also exports `TREE_SITTER_GRAMMAR_PATH` and `VUE_LSP_PATH` so Emacs picks up those binaries without needing `nix develop`.
