@@ -117,7 +117,104 @@ value so other Custom settings keep their usual destination."
 (use-package markdown-ts-mode
   :ensure nil
   :mode
-  ("\\.md\\'" . markdown-ts-mode))
+  ("\\.md\\'" . markdown-ts-mode)
+  :bind
+  (:map markdown-ts-mode-map
+        ("C-c m p" . my/markdown-preview)
+        ("C-c m b" . my/markdown-preview-browser))
+  :preface
+  (defconst my/markdown-preview-reload-script
+    "<script>
+addEventListener('load', () => {
+  const y = sessionStorage.getItem('md-preview-y');
+  if (y) scrollTo(0, +y);
+});
+setInterval(() => {
+  sessionStorage.setItem('md-preview-y', scrollY);
+  location.reload();
+}, 2000);
+</script>\n"
+    "Header snippet that reloads the page every 2 seconds, keeping scroll.")
+
+  (defun my/markdown-preview-browser-render ()
+    "Render the current buffer to a standalone HTML file and return its path."
+    (unless (executable-find "pandoc")
+      (user-error "pandoc not found in PATH"))
+    (let* ((dir (if buffer-file-name
+                    (file-name-directory buffer-file-name)
+                  default-directory))
+           (key (md5 (or buffer-file-name (buffer-name))))
+           (out (expand-file-name (format "markdown-preview-%s.html" key)
+                                  temporary-file-directory))
+           (header (expand-file-name (format "markdown-preview-%s-head.html" key)
+                                     temporary-file-directory))
+           (log (generate-new-buffer " *markdown-preview-log*")))
+      (with-temp-file header
+        (insert (format "<base href=\"%s\">\n" (browse-url-file-url dir))
+                my/markdown-preview-reload-script))
+      (unwind-protect
+          (save-restriction
+            (widen)
+            (unless (zerop (call-process-region
+                            (point-min) (point-max) "pandoc" nil log nil
+                            "-f" "gfm" "-t" "html5" "--standalone"
+                            "--metadata" (format "pagetitle=%s" (buffer-name))
+                            "-H" header "-o" out))
+              (error "pandoc failed: %s" (with-current-buffer log (buffer-string)))))
+        (kill-buffer log))
+      out))
+
+  (defun my/markdown-preview-browser-after-save ()
+    (my/markdown-preview-browser-render))
+
+  (defun my/markdown-preview-browser ()
+    "Open a pandoc-rendered preview in the browser and refresh it on every save."
+    (interactive)
+    (browse-url-of-file (my/markdown-preview-browser-render))
+    (add-hook 'after-save-hook #'my/markdown-preview-browser-after-save nil t))
+  (defconst my/markdown-preview-buffer "*markdown-preview*")
+
+  (defun my/markdown-preview-render (source)
+    "Render SOURCE buffer with pandoc into the preview buffer."
+    (unless (executable-find "pandoc")
+      (user-error "pandoc not found in PATH"))
+    (let ((html (generate-new-buffer " *markdown-preview-html*"))
+          (preview (get-buffer-create my/markdown-preview-buffer)))
+      (unwind-protect
+          (progn
+            (with-current-buffer source
+              (save-restriction
+                (widen)
+                (unless (zerop (call-process-region
+                                (point-min) (point-max) "pandoc"
+                                nil html nil "-f" "gfm" "-t" "html"))
+                  (error "pandoc failed: %s"
+                         (with-current-buffer html (buffer-string))))))
+            (with-current-buffer preview
+              (let ((inhibit-read-only t)
+                    (line (line-number-at-pos)))
+                (special-mode)
+                (erase-buffer)
+                (insert-buffer-substring html)
+                (shr-render-region (point-min) (point-max))
+                (goto-char (point-min))
+                (forward-line (1- line)))))
+        (kill-buffer html))
+      preview))
+
+  (defun my/markdown-preview-after-save ()
+    "Refresh the preview after saving, or stop when it has been closed."
+    (if (get-buffer my/markdown-preview-buffer)
+        (my/markdown-preview-render (current-buffer))
+      (remove-hook 'after-save-hook #'my/markdown-preview-after-save t)))
+
+  (defun my/markdown-preview ()
+    "Show a pandoc-rendered preview and refresh it on every save."
+    (interactive)
+    (display-buffer (my/markdown-preview-render (current-buffer))
+                    '(display-buffer-reuse-window display-buffer-in-side-window
+                      (side . right) (window-width . 0.5)))
+    (add-hook 'after-save-hook #'my/markdown-preview-after-save nil t)))
 
 (use-package python-ts-mode
   :ensure nil

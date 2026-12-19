@@ -48,6 +48,7 @@
             pkgs.python3Packages.debugpy
             pkgs.uv
             pkgs.marksman
+            pkgs.pandoc
             pkgs.taplo
             pkgs.dockerfile-language-server
             pkgs.forgejo-cli
