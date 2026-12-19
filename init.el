@@ -179,6 +179,12 @@ value so other Custom settings keep their usual destination."
   (agent-shell-session-strategy 'prompt)
   )
 
+;; WSL has no logind session that polkit allows to inhibit sleep, so
+;; `system-sleep-block-sleep' fails with a dbus warning.
+(when (getenv "WSL_DISTRO_NAME")
+  (with-eval-after-load 'system-sleep
+    (advice-add 'system-sleep-block-sleep :override #'ignore)))
+
 (use-package consult
   :bind
   (("C-x b" . consult-buffer)
