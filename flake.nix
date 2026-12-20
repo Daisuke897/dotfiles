@@ -59,6 +59,7 @@
             pkgs.gdal
             pkgs.docker
             pkgs.docker-compose
+            pkgs.drawio
           ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
             pkgs.docker-credential-helpers
             pkgs.colima
