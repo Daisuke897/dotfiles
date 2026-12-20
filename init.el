@@ -166,8 +166,7 @@ setInterval(() => {
           (save-restriction
             (widen)
             (unless (zerop (call-process-region
-                            (point-min) (point-max) "pandoc" nil log nil
-                            "-f" "gfm" "-t" "html5" "--standalone"
+                            (point-min) (point-max) "pandoc-github" nil log nil
                             "--metadata" (format "pagetitle=%s" (buffer-name))
                             "-H" header "-o" out))
               (error "pandoc failed: %s" (with-current-buffer log (buffer-string)))))

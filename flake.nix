@@ -85,11 +85,42 @@
         inputs.home-manager.lib.homeManagerConfiguration {
           pkgs = pkgs;
           modules = [
-            ({ pkgs, ... }: {
+            ({ pkgs, ... }:
+              let
+                # GitHub-style HTML preview for Markdown: `pandoc-github FILE.md`
+                githubCss = pkgs.fetchurl {
+                  url = "https://cdn.jsdelivr.net/npm/github-markdown-css@5.8.1/github-markdown.css";
+                  hash = "sha256-MNaimU8CBRRB7PsFr2UMc3P6X9W4JhHYj6m+q0VyAw0=";
+                };
+                beforeHtml = pkgs.writeText "pandoc-before.html" ''
+                  <article class="markdown-body" style="max-width:980px;margin:0 auto;padding:45px">
+                '';
+                afterHtml = pkgs.writeText "pandoc-after.html" ''
+                  </article>
+                '';
+                githubDefaults = pkgs.writeText "pandoc-github.yaml" ''
+                  from: gfm
+                  to: html5
+                  standalone: true
+                  embed-resources: true
+                  metadata:
+                    pagetitle: Preview
+                  css:
+                    - ${githubCss}
+                  include-before-body:
+                    - ${beforeHtml}
+                  include-after-body:
+                    - ${afterHtml}
+                '';
+                pandoc-github = pkgs.writeShellScriptBin "pandoc-github" ''
+                  exec ${pkgs.pandoc}/bin/pandoc -d ${githubDefaults} "$@"
+                '';
+              in
+              {
               home.username = "daisuke";
               home.homeDirectory = homeDirectory;
               home.stateVersion = "26.05";
-              home.packages = env.homePackages;
+              home.packages = env.homePackages ++ [ pandoc-github ];
               programs.emacs = {
                 enable = true;
                 package = env.myEmacs;
