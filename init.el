@@ -507,8 +507,12 @@ setInterval(() => {
 (use-package corfu
   :init
   (global-corfu-mode)
+  (corfu-popupinfo-mode)
   :custom
-  (corfu-auto nil)
+  (corfu-auto t)
+  (corfu-auto-delay 0.2)
+  (corfu-auto-prefix 2)
+  (corfu-popupinfo-delay '(0.5 . 0.2))
   (corfu-cycle t)
   (corfu-preselect 'prompt)
   (corfu-quit-no-match 'separator))
@@ -521,8 +525,7 @@ setInterval(() => {
   :bind ("C-c p" . cape-prefix-map)
   :init
   (add-to-list 'completion-at-point-functions #'cape-dabbrev)
-  (add-to-list 'completion-at-point-functions #'cape-file)
-  (add-to-list 'completion-at-point-functions #'cape-keyword))
+  (add-to-list 'completion-at-point-functions #'cape-file))
 
 (use-package embark
   :commands (embark-act embark-dwim embark-bindings)
