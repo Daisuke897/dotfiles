@@ -22,6 +22,12 @@
 
 (column-number-mode 1)
 
+;; Ask before C-x C-c.  `confirm-kill-emacs' does not fire for emacsclient
+;; frames (the daemon keeps running), so advise the command itself.
+(define-advice save-buffers-kill-terminal (:before-while (&rest _) confirm)
+  "Ask for confirmation before closing the frame or quitting Emacs."
+  (y-or-n-p "Really quit? "))
+
 (set-language-environment "UTF-8")
 
 (eval-when-compile
