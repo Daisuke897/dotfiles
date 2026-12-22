@@ -5,3 +5,4 @@ images
 .DS_Store
 .agent-shell/
 skill-creator/
+/copilot/skills/release-test-generator/
