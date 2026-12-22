@@ -434,6 +434,17 @@ setInterval(() => {
 (use-package magit
   :commands (magit-status magit-blame))
 
+;; Personal libraries live in lisp/ next to the real init.el
+;; (~/.emacs.d/init.el is a symlink into the dotfiles repo).
+(add-to-list 'load-path
+             (expand-file-name "lisp"
+                               (file-name-directory (file-truename user-init-file))))
+
+;; C-c C-g in the commit buffer: AI-generated commit message.
+(with-eval-after-load 'git-commit
+  (autoload 'my/commit-message-generate "my-commit-message" nil t)
+  (define-key git-commit-mode-map (kbd "C-c C-g") #'my/commit-message-generate))
+
 (use-package yasnippet
   :config
   (yas-global-mode 1))
