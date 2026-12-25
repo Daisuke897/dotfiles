@@ -57,21 +57,23 @@ uv sync
   - Development tools (ruff, pyright, bash-completion)
   - [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp) (ACP adapter for Claude, used by Emacs agent-shell; pulls in nixpkgs' unfree `claude-code`, allowed via `allowUnfreePredicate`)
 - **Ruff configuration** (`ruff.toml`)
-- **GitHub Copilot CLI skills** (`copilot/skills/`) - custom extensions for Copilot CLI
+- **Agent skills** (`skills/`) - tool-neutral skills shared by Claude Code, GitHub Copilot CLI, and other tools that read `SKILL.md`
   - AWS role assumption and SSO login
   - Commit message generation
   - Forgejo instance operations
+  - Release test checklist generation and evidence keeping
+  - Mac storage cleanup
 
-## GitHub Copilot CLI Skills
+## Agent Skills
 
-Custom skills for the GitHub Copilot CLI are included in `copilot/skills/`. These are symlinked to `~/.copilot/skills` for seamless integration across machines.
+Skills live once in `skills/` and are linked into each tool's skills directory (`~/.claude/skills`, `~/.copilot/skills`) for seamless integration across machines.
 
-**Setup on new machines**:
-```bash
-ln -s ~/dotfiles/copilot/skills ~/.copilot/skills
-```
+Notes:
 
-See [`copilot/skills/README.md`](./copilot/skills/README.md) for skill details.
+- Link each skill separately. Do not link the whole `skills` directory: tools may keep their own entries there (for example synced skills).
+- If a real directory with the same name already exists in a tool's skills directory, move it away first. `ln -s` would put the link inside that directory.
+- Do not commit skills that contain private or company-specific details. Add them to `.gitignore` (for example `/skills/<name>/`) and link them in the same way.
+- See each skill's `SKILL.md` for what it does and how to use it.
 
 ## LICENSE
 This program is licensed under the Apache License, Version 2.0.
