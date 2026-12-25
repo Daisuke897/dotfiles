@@ -1,0 +1,48 @@
+{
+  "skill_name": "release-test-generator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "以下の git diff をもとにリリース前の試験項目を CSV で作成してください。\n\n```diff\ndiff --git a/services/notifier/src/app/handler.py b/services/notifier/src/app/handler.py\nindex a3f2c1d..b8e7f92 100644\n--- a/services/notifier/src/app/handler.py\n+++ b/services/notifier/src/app/handler.py\n@@ -12,10 +12,15 @@ def lambda_handler(event, context):\n     records = event.get('Records', [])\n     for record in records:\n         body = json.loads(record['body'])\n-        output_key = f\"results/{body['date']}.json\"\n+        date_str = body['date'].replace('-', '/')\n+        output_key = f\"results/{date_str}/data.json\"\n         s3_client.put_object(\n             Bucket=OUTPUT_BUCKET,\n             Key=output_key,\n-            Body=json.dumps(body)\n+            Body=json.dumps(body),\n+            ContentType='application/json'\n         )\n+    logger.info(f\"Processed {len(records)} records\")\n     return {'statusCode': 200}\n```\n\nこのスタックのパスは `services/notifier/` です。デプロイ先は dev 環境です。",
+      "expected_output": "CSV ファイルが生成され、対象リソース・試験種別・試験ポイント・正常/異常・確認方法の5カラムが含まれること。Lambda の S3 出力パス変更に関する試験項目（正常系・異常系）が含まれること。",
+      "files": [],
+      "expectations": [
+        "CSV ファイルが生成されていること（.csv 拡張子のファイルが存在する）",
+        "CSV に '対象リソース', '試験種別', '試験ポイント', '正常/異常', '確認方法' の5カラムが含まれていること",
+        "正常/異常 列に '正常' の行が少なくとも1つあること",
+        "正常/異常 列に '異常' の行が少なくとも1つあること",
+        "S3 の出力パス変更（results/{date_str}/data.json）に言及した試験項目が含まれていること",
+        "試験種別の値が '機能試験', '異常系試験', 'データ確認', '設定確認' のいずれかであること",
+        "3行以上の試験項目が含まれていること"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "以下の CloudFormation テンプレートの変更をもとに、リリース前の試験項目を CSV で出力してください。\n\n```diff\ndiff --git a/services/ingest/template.yaml b/services/ingest/template.yaml\nindex 1234abc..5678def 100644\n--- a/services/ingest/template.yaml\n+++ b/services/ingest/template.yaml\n@@ -45,6 +45,8 @@ Resources:\n   IngestQueue:\n     Type: AWS::SQS::Queue\n     Properties:\n+      VisibilityTimeout: 300\n+      MessageRetentionPeriod: 86400\n       RedrivePolicy:\n         deadLetterTargetArn: !GetAtt IngestDLQ.Arn\n-        maxReceiveCount: 5\n+        maxReceiveCount: 3\n \n+  IngestDLQAlarm:\n+    Type: AWS::CloudWatch::Alarm\n+    Properties:\n+      AlarmName: !Sub ${EnvironmentName}-ingest-dlq-alarm\n+      Namespace: AWS/SQS\n+      MetricName: ApproximateNumberOfMessagesVisible\n+      Dimensions:\n+        - Name: QueueName\n+          Value: !GetAtt IngestDLQ.QueueName\n+      Statistic: Maximum\n+      Period: 60\n+      Threshold: 1\n+      ComparisonOperator: GreaterThanOrEqualToThreshold\n+      AlarmActions:\n+        - !Ref AlertTopic\n```\n\nデプロイ先は dev 環境です。",
+      "expected_output": "CSV ファイルが生成され、SQS キューの設定変更（VisibilityTimeout, maxReceiveCount）および新規追加の CloudWatch Alarm に関する試験項目が含まれること。DLQ 動作確認など異常系の試験項目も含まれること。",
+      "files": [],
+      "expectations": [
+        "CSV ファイルが生成されていること（.csv 拡張子のファイルが存在する）",
+        "CSV に '対象リソース', '試験種別', '試験ポイント', '正常/異常', '確認方法' の5カラムが含まれていること",
+        "SQS キューの VisibilityTimeout または maxReceiveCount 変更に関する試験項目が含まれていること",
+        "CloudWatch Alarm (IngestDLQAlarm) の新規追加に関する試験項目が含まれていること",
+        "DLQ 動作確認に関する異常系試験項目が含まれていること",
+        "3行以上の試験項目が含まれていること"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "以下の複数ファイルの変更をもとに、リリース前の試験項目を CSV で出力してください。\n\n```diff\ndiff --git a/services/aggregator/src/app/main.py b/services/aggregator/src/app/main.py\nindex aaa1111..bbb2222 100644\n--- a/services/aggregator/src/app/main.py\n+++ b/services/aggregator/src/app/main.py\n@@ -8,7 +8,10 @@ def aggregate(records):\n     result = {}\n     for r in records:\n         key = r['item_id']\n-        result[key] = r['value']\n+        if r.get('value') is not None:\n+            result[key] = r['value']\n+        else:\n+            logger.warning(f\"Skipping record with null value: {r['item_id']}\")\n     return result\n \ndiff --git a/services/aggregator/params/dev.json b/services/aggregator/params/dev.json\nindex ccc3333..ddd4444 100644\n--- a/services/aggregator/params/dev.json\n+++ b/services/aggregator/params/dev.json\n@@ -3,6 +3,6 @@\n     {\n       \"ParameterKey\": \"Timeout\",\n-      \"ParameterValue\": \"60\"\n+      \"ParameterValue\": \"120\"\n     }\n   ]\n```\n\nデプロイ先は dev 環境です。",
+      "expected_output": "CSV ファイルが生成され、null 値スキップのロジック変更に関する正常系・異常系の試験項目と、Timeout パラメータ変更に関する設定確認の試験項目が含まれること。",
+      "files": [],
+      "expectations": [
+        "CSV ファイルが生成されていること（.csv 拡張子のファイルが存在する）",
+        "CSV に '対象リソース', '試験種別', '試験ポイント', '正常/異常', '確認方法' の5カラムが含まれていること",
+        "null 値のレコードをスキップするロジック変更に関する試験項目が含まれていること",
+        "Timeout パラメータ変更（60秒 → 120秒）に関する設定確認の試験項目が含まれていること",
+        "正常/異常 列に '正常' と '異常' の両方の行があること",
+        "3行以上の試験項目が含まれていること"
+      ]
+    }
+  ]
+}
