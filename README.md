@@ -11,7 +11,7 @@ Personal configuration files for development environment and Emacs.
 Apply the Home Manager configuration to install all shared tooling:
 
 ```bash
-home-manager switch --flake .#daisuke@linux
+home-manager switch --flake .#nakada0907@linux
 ```
 
 On macOS (ARM):
@@ -27,7 +27,7 @@ home-manager switch --flake .#daisuke@mac
 ```bash
 nix flake update                 # update all inputs
 nix flake update emacs-overlay   # or update a single input
-home-manager switch --flake .#daisuke@mac   # or .#daisuke@linux
+home-manager switch --flake .#daisuke@mac   # or .#nakada0907@linux
 ```
 
 Commit `flake.lock` on its own so it is easy to revert. To move to a new release, change the `nixpkgs` and `home-manager` branch names in `flake.nix` first.

@@ -72,7 +72,7 @@
           myEmacs = myEmacs;
           homePackages = homePackages;
         };
-      mkHome = system: homeDirectory:
+      mkHome = system: username: homeDirectory:
         let
           pkgs = import inputs.nixpkgs {
             inherit system;
@@ -118,7 +118,7 @@
                 '';
               in
               {
-              home.username = "daisuke";
+              home.username = username;
               home.homeDirectory = homeDirectory;
               home.stateVersion = "26.05";
               home.packages = env.homePackages ++ [ pandoc-github ];
@@ -143,8 +143,8 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" "aarch64-darwin" ];
       flake.homeConfigurations = {
-        "daisuke@linux" = mkHome "x86_64-linux" "/home/daisuke";
-        "daisuke@mac" = mkHome "aarch64-darwin" "/Users/daisuke";
+        "nakada0907@linux" = mkHome "x86_64-linux" "nakada0907" "/home/nakada0907";
+        "daisuke@mac" = mkHome "aarch64-darwin" "daisuke" "/Users/daisuke";
       };
     };
 }
