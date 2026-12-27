@@ -756,8 +756,29 @@ setInterval(() => {
   :ensure nil
   :if (eq system-type 'gnu/linux)
   :config
-  ;; "sudo apt install emacs-mozc-bin"
-  (setq default-input-method "japanese-mozc"))
+  ;; mozc_emacs_helper comes from nixpkgs' mozc (see flake.nix).
+  (setq default-input-method "japanese-mozc")
+  ;; Keep this Mozc separate from the system one (e.g. Fedora's ibus-mozc,
+  ;; which may be a different version). Both would otherwise share
+  ;; ~/.config/mozc and its IPC socket, and the helper gets no response.
+  ;; Only the helper process (and the mozc_server it starts) sees the
+  ;; changed XDG_CONFIG_HOME; other Emacs subprocesses are unaffected.
+  (defvar my/mozc-config-home
+    (expand-file-name "emacs-mozc-config" (or (getenv "XDG_DATA_HOME")
+                                              "~/.local/share")))
+  (define-advice mozc-helper-process-start
+      (:around (orig-fun &rest args) my/isolate-mozc-config)
+    (make-directory (expand-file-name "mozc" my/mozc-config-home) t)
+    (let ((process-environment
+           (cons (concat "XDG_CONFIG_HOME=" my/mozc-config-home)
+                 process-environment)))
+      (apply orig-fun args))))
+
+;; On pgtk builds, do not use GtkIMContext (ibus). Emacs's own Mozc
+;; (C-\) is the only input method inside Emacs, which avoids double
+;; conversion with the system ibus-mozc.
+(when (boundp 'pgtk-use-im-context-on-new-connection)
+  (setq pgtk-use-im-context-on-new-connection nil))
 
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
