@@ -114,6 +114,23 @@
                   include-after-body:
                     - ${afterHtml}
                 '';
+                # microsoft/playwright-cli is not in nixpkgs. Browsers are not
+                # downloaded at build time; run `playwright-cli install-browser`
+                # or use an installed Chrome.
+                playwright-cli = pkgs.buildNpmPackage rec {
+                  pname = "playwright-cli";
+                  version = "0.1.27";
+                  src = pkgs.fetchFromGitHub {
+                    owner = "microsoft";
+                    repo = "playwright-cli";
+                    rev = "v${version}";
+                    hash = "sha256-Fmw8u25KkRBaBfHDe6O3ZXbTGQ8Gd+Y4aEz/0Z/xe9s=";
+                  };
+                  npmDepsHash = "sha256-534jscCnU71BM4rsi2A2rfrL10HJPu8Chf6QjgxFjpU=";
+                  dontNpmBuild = true;
+                  env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
+                  meta.mainProgram = "playwright-cli";
+                };
                 pandoc-github = pkgs.writeShellScriptBin "pandoc-github" ''
                   exec ${pkgs.pandoc}/bin/pandoc -d ${githubDefaults} "$@"
                 '';
@@ -122,8 +139,10 @@
               home.username = username;
               home.homeDirectory = homeDirectory;
               home.stateVersion = "26.05";
+
               programs.home-manager.enable = true;
-              home.packages = env.homePackages ++ [ pandoc-github ];
+              home.packages = env.homePackages ++ [ pandoc-github playwright-cli ];
+
               programs.emacs = {
                 enable = true;
                 package = env.myEmacs;
