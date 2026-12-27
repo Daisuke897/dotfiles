@@ -15,7 +15,8 @@
       mkEnv = { pkgs }:
         let
           myEmacs = pkgs.emacsWithPackagesFromUsePackage {
-            package = pkgs.emacs;
+            # Linux: Wayland-native (pgtk) build. macOS: default build.
+            package = if pkgs.stdenv.hostPlatform.isLinux then pkgs.emacs-pgtk else pkgs.emacs;
 
             config = ./init.el;
 
@@ -121,6 +122,7 @@
               home.username = username;
               home.homeDirectory = homeDirectory;
               home.stateVersion = "26.05";
+              programs.home-manager.enable = true;
               home.packages = env.homePackages ++ [ pandoc-github ];
               programs.emacs = {
                 enable = true;
