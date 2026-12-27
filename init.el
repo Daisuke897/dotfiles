@@ -290,7 +290,7 @@ setInterval(() => {
   '((display-buffer-in-side-window)
     (side . right)
     (slot . 0)
-    (window-width . 0.35)
+    (window-width . 0.45)
     (window-parameters . ((no-delete-other-windows . t))))
   "Display action that puts agent-shell buffers in the right side window.")
 
