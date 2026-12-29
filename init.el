@@ -7,6 +7,10 @@
 
 (global-display-line-numbers-mode 1)
 
+;; Highlight the current line in programming and text buffers.
+(add-hook 'prog-mode-hook #'hl-line-mode)
+(add-hook 'text-mode-hook #'hl-line-mode)
+
 ;; Hide line numbers in shell / terminal buffers.
 (dolist (hook '(vterm-mode-hook
                 eshell-mode-hook
@@ -296,7 +300,21 @@ RET sends, C-j inserts a newline. Text is sent as a bracketed paste."
                    (read-from-minibuffer "Send: " nil my/vterm-input-map))))
         (vterm-send-string str t)))
 
-    (define-key vterm-mode-map (kbd "C-c j") #'my/vterm-send-japanese)))
+    (define-key vterm-mode-map (kbd "C-c j") #'my/vterm-send-japanese))
+
+  ;; TUIs such as kiro-cli hide the terminal cursor, which makes vterm set
+  ;; `cursor-type' to nil. Show point in copy mode anyway.
+  (add-hook 'vterm-copy-mode-hook
+            (lambda ()
+              (display-line-numbers-mode -1)
+              (if vterm-copy-mode
+                  (progn (setq-local cursor-type 'box)
+                         (hl-line-mode 1))
+                (hl-line-mode -1))))
+  (advice-add 'vterm--redraw :after
+              (lambda (&rest _)
+                (when vterm-copy-mode
+                  (setq-local cursor-type 'box)))))
 
 (use-package envrc
   :commands (envrc-mode)
