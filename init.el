@@ -275,7 +275,28 @@ setInterval(() => {
 ;; Tool
 (use-package vterm
   :custom
-  (vterm-max-scrollback 10000))
+  (vterm-max-scrollback 10000)
+  :config
+  ;; On Linux, vterm cannot show Mozc's preedit, so compose Japanese text
+  ;; in the minibuffer and send it to the terminal. (macOS uses the OS IME.)
+  (when (eq system-type 'gnu/linux)
+    (defvar my/vterm-input-map
+      (let ((map (make-sparse-keymap)))
+        (set-keymap-parent map minibuffer-local-map)
+        (define-key map (kbd "C-j") #'newline)
+        map)
+      "Minibuffer keymap for `my/vterm-send-japanese'. C-j inserts a newline.")
+
+    (defun my/vterm-send-japanese ()
+      "Read text with Mozc in the minibuffer and send it to vterm.
+RET sends, C-j inserts a newline. Text is sent as a bracketed paste."
+      (interactive)
+      (let ((str (minibuffer-with-setup-hook
+                     (lambda () (set-input-method "japanese-mozc"))
+                   (read-from-minibuffer "Send: " nil my/vterm-input-map))))
+        (vterm-send-string str t)))
+
+    (define-key vterm-mode-map (kbd "C-c j") #'my/vterm-send-japanese)))
 
 (use-package envrc
   :commands (envrc-mode)
