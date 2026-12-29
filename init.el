@@ -83,6 +83,11 @@ value so other Custom settings keep their usual destination."
 (when (eq system-type 'darwin)
   (set-face-attribute 'default nil :height 160))
 
+;; Linux (GNOME): hide the title bar.  Quit with C-x C-c; move windows with Super+drag.
+(when (eq system-type 'gnu/linux)
+  (add-to-list 'default-frame-alist '(undecorated . t))
+  (add-to-list 'initial-frame-alist '(undecorated . t)))
+
 ;; Clipboard integration (macOS TTY / WSL TTY)
 ;; GUI frames already sync the kill ring through `interprogram-cut-function'.
 (defun my/send-to-clipboard (text)
@@ -615,6 +620,14 @@ RET sends, C-j inserts a newline. Text is sent as a bracketed paste."
 (use-package saveplace
   :ensure nil
   :init (save-place-mode 1))
+
+;; Reload buffers (and dired listings) changed on disk, e.g. by agents.
+(use-package autorevert
+  :ensure nil
+  :init (global-auto-revert-mode 1)
+  :custom
+  (global-auto-revert-non-file-buffers t)
+  (auto-revert-verbose nil))
 
 ;; Lsp
 (use-package eglot
